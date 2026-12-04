@@ -85,3 +85,6 @@ planning/
 .index/semantic.db
 .planning/
 .atcr/
+
+# uv
+.venv/
