@@ -18,23 +18,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r scripts/requirements.txt
+        run: uv sync --locked
 
       - name: Run scraper unit tests
-        run: python -m pytest scripts/tests/
+        run: uv run python -m pytest scripts/tests/
 
       - name: Refresh quickstart JSON files
         env:
           LLM_SYNTHETIC_API_KEY: ${{ secrets.LLM_SYNTHETIC_API_KEY }}
-        run: python -m scripts.update_quickstart
+        run: uv run python -m scripts.update_quickstart
 
       # Gate the refresh on the resulting catalog actually working.
       #

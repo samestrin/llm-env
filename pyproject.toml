@@ -1,0 +1,19 @@
+# Python tooling for scripts/ only (the quickstart catalog updater and its tests).
+# llm-env itself is a Bash script and needs no Python.
+[project]
+name = "llm-env-scripts"
+version = "0.0.0"
+requires-python = ">=3.11"
+dependencies = [
+    "requests>=2.31",
+    "beautifulsoup4>=4.12",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=4.1",
+]
+
+[tool.uv]
+package = false
