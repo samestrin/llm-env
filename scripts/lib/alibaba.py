@@ -31,9 +31,12 @@ VENDOR_SHORT = "alibaba"
 API_KEY_VAR = "LLM_ALIBABA_API_KEY"
 SIGNUP_URL = "https://www.alibabacloud.com/campaign/benefits?referral_code=A92LUX"
 
-# Markers used by both parsers to locate the "Recommended models" line.
-# Tolerate "Recommended:" (legacy phrasing) and "Recommended models:" (current).
-_RECOMMENDED_PREFIX_RE = re.compile(r"recommended(?:\s+models)?\s*:", re.IGNORECASE)
+# Markers used by both parsers to locate the recommended-models line.
+# Tolerate "Recommended:" (legacy), "Recommended models:", and
+# "Featured Models:" (current since late 2026-11, inside a table cell).
+_RECOMMENDED_PREFIX_RE = re.compile(r"(?:recommended|featured)(?:\s+models)?\s*:", re.IGNORECASE)
+# On the "Featured Models:" row, "More Models:" follow; they are not recommended.
+_MORE_MODELS_RE = re.compile(r"more\s+models\s*:", re.IGNORECASE)
 
 
 def live_fetch_html(url: str = DEFAULT_PAGE_URL) -> str:
@@ -101,13 +104,18 @@ def _extract_from_markdown(text: str) -> List[str]:
     "Recommended models:" (or "Recommended:" — legacy phrasing).
     """
     for line in text.splitlines():
-        if not _RECOMMENDED_PREFIX_RE.search(line):
+        marker = _RECOMMENDED_PREFIX_RE.search(line)
+        if not marker:
             continue
         # Skip lines that are obviously navigation links rather than
         # the recommended-models content.
         if line.lstrip().startswith(("*", "-", "[")) and "**" not in line:
             continue
-        names = re.findall(r"\*\*([^*]+)\*\*", line)
+        segment = line[marker.end():]
+        more = _MORE_MODELS_RE.search(segment)
+        if more:
+            segment = segment[:more.start()]
+        names = re.findall(r"\*\*([^*]+)\*\*", segment)
         # Filter out the "Pro"/"Lite" plan-name bolds that may appear
         # earlier on the same line in the markdown rendering.
         names = [n.strip() for n in names if n.strip() and not _looks_like_plan_label(n)]

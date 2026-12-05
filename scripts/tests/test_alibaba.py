@@ -36,6 +36,33 @@ def test_extract_recommended_models_from_real_markdown():
     assert names == ["qwen3.6-plus", "kimi-k2.5", "glm-5", "MiniMax-M2.5"]
 
 
+FIXTURE_FEATURED_HTML = Path(__file__).parent / "fixtures" / "alibaba_coding_plan_featured.html"
+FIXTURE_FEATURED_MD = Path(__file__).parent / "fixtures" / "alibaba_coding_plan_featured.md"
+FEATURED_2026_12 = ["qwen3.7-plus", "qwen3.6-plus", "kimi-k2.5", "glm-5", "MiniMax-M2.5"]
+
+
+def test_extract_featured_models_from_real_html():
+    """Since late 2026-11 the page says 'Featured Models:' inside a table cell."""
+    names = alibaba.extract_recommended_models(FIXTURE_FEATURED_HTML.read_text())
+    assert names == FEATURED_2026_12
+
+
+def test_extract_featured_models_from_real_markdown():
+    """Jina renders the same table cell as one markdown table row."""
+    names = alibaba.extract_recommended_models(FIXTURE_FEATURED_MD.read_text())
+    assert names == FEATURED_2026_12
+
+
+def test_extract_featured_markdown_stops_at_more_models():
+    """'More Models:' on the same row are not part of the featured list."""
+    md = (
+        "Title: x\n\n"
+        "Markdown Content:\n"
+        "| Supported models | Featured Models: **a**, **b** More Models: **c** |\n"
+    )
+    assert alibaba.extract_recommended_models(md) == ["a", "b"]
+
+
 def test_extract_recommended_returns_empty_when_marker_missing():
     html = "<html><body><p>No models here.</p></body></html>"
     assert alibaba.extract_recommended_models(html) == []
